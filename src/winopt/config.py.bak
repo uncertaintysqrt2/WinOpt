@@ -1,0 +1,73 @@
+"""Settings file (winopt.json in the WinOpt folder) and finding llama-server."""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+ROOT = Path(__file__).resolve().parents[2]          # D:\winopt
+CONFIG_PATH = ROOT / "winopt.json"
+
+DEFAULTS: Dict[str, Any] = {
+    "llama_server": "",
+    "model_dirs": [],
+    "bench_port": 8099,
+    "serve_port": 8080,
+    "vram_reserve_gb": 0.6,
+}
+
+_COMMON_SERVER_PATHS = [
+    r"C:\coderbot\llama.cpp\llama-server.exe",
+    r"C:\llama.cpp\llama-server.exe",
+    r"C:\llama.cpp\build\bin\Release\llama-server.exe",
+    r"C:\Program Files\llama.cpp\llama-server.exe",
+]
+
+
+def load() -> Dict[str, Any]:
+    cfg = dict(DEFAULTS)
+    if CONFIG_PATH.exists():
+        try:
+            cfg.update(json.loads(CONFIG_PATH.read_text(encoding="utf-8")))
+        except (OSError, json.JSONDecodeError):
+            pass
+    return cfg
+
+
+def save(cfg: Dict[str, Any]) -> None:
+    CONFIG_PATH.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
+
+
+def find_llama_server(cfg: Optional[Dict[str, Any]] = None, override: Optional[str] = None) -> Optional[Path]:
+    cfg = cfg or load()
+    for cand in [override, os.environ.get("WINOPT_LLAMA_SERVER"), cfg.get("llama_server")]:
+        if cand and Path(cand).is_file():
+            return Path(cand)
+    w = shutil.which("llama-server")
+    if w:
+        return Path(w)
+    for c in _COMMON_SERVER_PATHS:
+        if Path(c).is_file():
+            return Path(c)
+    return None
+
+
+def list_models(cfg: Optional[Dict[str, Any]] = None) -> List[Path]:
+    """GGUF files in the configured model folders (skips vision projectors)."""
+    cfg = cfg or load()
+    out: List[Path] = []
+    seen = set()
+    for d in cfg.get("model_dirs", []):
+        p = Path(d)
+        if not p.is_dir():
+            continue
+        for f in sorted(p.rglob("*.gguf")):
+            if "mmproj" in f.name.lower() or f.stat().st_size < 50_000_000:
+                continue
+            key = str(f).lower()
+            if key not in seen:
+                seen.add(key)
+                out.append(f)
+    return out

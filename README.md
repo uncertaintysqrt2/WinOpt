@@ -69,18 +69,18 @@ A built-in speed test can try a few of these options and keep the winner. Fillin
 
 ## Example results (measured on an RTX 5060 Ti 16 GB)
 
-These numbers came from a real with/without test on 20 November 2026, America/New_York, using llama.cpp on this kind of card. "Without" is a plain start. "With" is what WinOpt picked. Speeds are tokens per second, writing new text or repeating code, plus how fast the prompt was read.
+These numbers came from a real with/without test on 20 November 2026, using llama.cpp on this kind of card. "Without" is a plain start. "With" is what WinOpt picked. Speeds are tokens per second, writing new text or repeating code, plus how fast the prompt was read.
 
 | Model | New text, plain | New text, WinOpt | Repeated code, plain | Repeated code, WinOpt | Prompt, plain | Prompt, WinOpt |
 |---|---:|---:|---:|---:|---:|---:|
-| GLM-4.7-Flash (too big for 16 GB) | 12.8 | **67.5** (5.3×) | 7.9 | **64.6** (8.2×) | 107 | **1184** (11×) |
-| Qwen3-Coder-30B (too big for 16 GB) | 14.9 | **62.8** (4.2×) | 11.7 | **60.0** (5.1×) | 163 | **1062** (6.5×) |
-| Muse-Glimmer-30B (barely fits) | 22.1 | 20.6 (0.93×) | 20.4 | **131.2** (6.4×) | 190 | **899** (4.7×) |
-| gpt-oss-20b | 123.1 | 124.8 | 122.3 | 174.2 (1.4×) | 4824 | 4810 |
-| gemma-4-E4B Q8_0 | 67.8 | 69.1 | 67.8 | **397.5** (5.9×) | 4792 | 7060 |
-| Bonsai-27B | 67.8 | 68.1 | 67.3 | **283.6** (4.2×) | 1071 | 1060 |
-| Qwen3.5-9B | 63.2 | 63.8 | 63.3 | 113.0 (1.8×) | 2972 | 3010 |
-| DeepSeek-R1-Qwen3-8B | 48.5 | 49.2 | 47.8 | **351.3** (7.3×) | 3793 | 3837 |
+| GLM-4.7-Flash (too big for 16 GB) | base 12.8 | **67.5** (5.3×) | 7.9 | **64.6** (8.2×) | 107 | **1184** (11×) |
+| Qwen3-Coder-30B (too big for 16 GB) | base 14.9 | **62.8** (4.2×) | 11.7 | **60.0** (5.1×) | 163 | **1062** (6.5×) |
+| Muse-Glimmer-30B (barely fits) |base  20.6 | 21.6 (0.93×) | 20.4 | **131.2** (6.4×) | 190 | **899** (4.7×) |
+| gpt-oss-20b | base 123.1 | 124.8 | 122.3 | 174.2 (1.4×) | 4824 | 4810 |
+| gemma-4-E4B Q8_0 | base 67.8 | 69.1 | 67.8 | **397.5** (5.9×) | 4792 | 7060 |
+| Bonsai-27B | base 67.8 | 68.1 | 67.3 | **283.6** (4.2×) | 1071 | 1060 |
+| Qwen3.5-9B | base 63.2 | 63.8 | 63.3 | 113.0 (1.8×) | 2972 | 3010 |
+| DeepSeek-R1-Qwen3-8B | base 48.5 | 49.2 | 47.8 | **351.3** (7.3×) | 3793 | 3837 |
 
 On models that already fit, new-text speed barely changes. The big gains are: keeping too-big models out of slow shared memory, and a guessing trick for repeated text (such as rewriting code). Your speed will differ on a different card.
 
@@ -121,6 +121,34 @@ The tests build tiny fake model files, so they do not need a graphics card. If y
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## HuggingFace Downloader
+
+This repo includes a HuggingFace downloader utility. You can download compatible models directly using:
+
+ Windows - double click the bat file. A gui will open and the url the model on Huggingface can be enetered to download the models. 
+links to models tested :
+
+https://huggingface.co/unsloth/GLM-4.7-Flash-GGUF/tree/main
+https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/tree/main
+https://huggingface.co/unsloth/Muse-Glimmer-1.5-30B-GGUF/tree/main
+
+
+```bat
+python -m winopt hf-download "model-id" [--output-dir models]
+```
+
+or run:
+
+```bat
+start-winopt.bat hf-download "model-id"
+```
+
+from the interactive menu (option available in the `menu` command). This downloads GGUF-converted models from Hugging Face Hub and places them in the `models\` folder, ready for WinOpt to profile and benchmark.
+
+Supported models are those already converted to GGUF format on Hugging Face Hub (e.g., via `unsloth` or `llama.cpp` conversion scripts). The downloader handles cache management, progress display, and placing files in the correct directory.
+
+See the `src/winopt/hf_downloader.py` module for the implementation, or type `start-winopt.bat hf-download --help` for command-line options.
 
 ## MTP speculation in `bench --tune`
 
