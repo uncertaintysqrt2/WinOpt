@@ -1,5 +1,5 @@
 {
-  "llama_server": "D:\\llama.cpp\\llama-server.exe",
+  "llama_server": "",
   "model_dirs": [
     "models"
   ],
