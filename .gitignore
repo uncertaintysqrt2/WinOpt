@@ -1,0 +1,23 @@
+# Local / generated — do not upload these
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+*.bak
+winopt.json
+
+# User model files (keep the folder and its README)
+models/*
+!models/README.md
+!models/.gitkeep
+
+# Generated on this PC
+runs/
+launchers/*
+!launchers/README.md
+
+# Optional local llama.cpp download
+llama.cpp/
+bin/
+.winopt-download/

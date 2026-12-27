@@ -1,0 +1,7 @@
+{
+  "llama_server": "",
+  "model_dirs": ["models"],
+  "bench_port": 8099,
+  "serve_port": 8080,
+  "vram_reserve_gb": 0.6
+}

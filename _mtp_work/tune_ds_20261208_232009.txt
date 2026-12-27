@@ -1,0 +1,53 @@
+
+-- Model -----------------------------------------------------------------
+File      : D:\winopt\models\DeepSeek-R1-0528-Qwen3-8B-Q8_0.gguf  (8.11 GB)
+Name      : DeepSeek R1 0528 Qwen3 8B  [architecture: qwen3]
+Size      : 8.19B parameters, quantization Q8_0 (~8.51 bits/weight, mostly Q8_0)
+Layers    : 36, trained context 131072 tokens, vocab 151936
+Attention : GQA (32 query / 8 KV heads)
+KV cache  : 144.0 MB per 1,000 tokens (f16)
+
+-- Recommended settings --------------------------------------------------
+Placement : Everything on the graphics card (fastest).
+Context   : 32768 tokens
+KV cache  : f16
+Flash attn: on   Prompt batch: -b 2048 -ub 1024   Threads: auto   Slots: 1
+VRAM use  : ~12.46 GB of 15.28 GB budget (weights 7.49, KV 4.5, buffers 0.47)
+            budget = 15.7 GB free now - 0.4 GB safety
+RAM use   : ~0.62 GB (embeddings)
+Speed     : roughly 46.3 tokens/s (estimate from memory bandwidth; run 'bench' for the real number)
+
+-- Benchmark: recommended ------------------------------------------------
+D:\llama.cpp\llama-server.exe -m D:\winopt\models\DeepSeek-R1-0528-Qwen3-8B-Q8_0.gguf --host 127.0.0.1 --port 8099 -c 32768 -ngl 999 -fa on -b 2048 -ub 1024 --parallel 1 -lv 4
+(estimated VRAM 12.46 GB, estimated speed 46.3 tok/s) loading...
+recommended: generation 48.7 tok/s (new text), 48.1 tok/s (repeating code), prompt reading 3839.1 tok/s, VRAM 12.39 GB, loaded in 23.9s
+llama.cpp reports: layers on GPU 37/37, GPU weights 7.49 GB, KV 4.50 GB, compute 0.27 GB -> 12.26 GB (WinOpt estimated 12.30 GB for these)
+
+-- Benchmark: KV cache q8_0 ----------------------------------------------
+D:\llama.cpp\llama-server.exe -m D:\winopt\models\DeepSeek-R1-0528-Qwen3-8B-Q8_0.gguf --host 127.0.0.1 --port 8099 -c 32768 -ngl 999 -fa on -ctk q8_0 -ctv q8_0 -b 2048 -ub 1024 --parallel 1 -lv 4
+(estimated VRAM 10.35 GB, estimated speed 46.3 tok/s) loading...
+KV cache q8_0: generation 48.1 tok/s (new text), 47.3 tok/s (repeating code), prompt reading 3718.5 tok/s, VRAM 10.28 GB, loaded in 5.6s
+llama.cpp reports: layers on GPU 37/37, GPU weights 7.49 GB, KV 2.39 GB, compute 0.27 GB -> 10.15 GB (WinOpt estimated 10.19 GB for these)
+
+-- Benchmark: CUDA graph opt ---------------------------------------------
+D:\llama.cpp\llama-server.exe -m D:\winopt\models\DeepSeek-R1-0528-Qwen3-8B-Q8_0.gguf --host 127.0.0.1 --port 8099 -c 32768 -ngl 999 -fa on -b 2048 -ub 1024 --parallel 1 -lv 4
+env: GGML_CUDA_GRAPH_OPT=1
+(estimated VRAM 12.46 GB, estimated speed 46.3 tok/s) loading...
+CUDA graph opt: generation 48.7 tok/s (new text), 47.8 tok/s (repeating code), prompt reading 3820.1 tok/s, VRAM 12.39 GB, loaded in 4.6s
+llama.cpp reports: layers on GPU 37/37, GPU weights 7.49 GB, KV 4.50 GB, compute 0.27 GB -> 12.26 GB (WinOpt estimated 12.30 GB for these)
+
+-- Benchmark: n-gram speculation -----------------------------------------
+D:\llama.cpp\llama-server.exe -m D:\winopt\models\DeepSeek-R1-0528-Qwen3-8B-Q8_0.gguf --host 127.0.0.1 --port 8099 -c 32768 -ngl 999 -fa on -b 2048 -ub 1024 --parallel 1 --spec-type ngram-mod -lv 4
+(estimated VRAM 12.46 GB, estimated speed 46.3 tok/s) loading...
+n-gram speculation: generation 48.7 tok/s (new text), 349.3 tok/s (repeating code), prompt reading 3795.3 tok/s, VRAM 12.39 GB, draft tokens accepted - (new text) / 100% (code), loaded in 4.6s
+llama.cpp reports: layers on GPU 37/37, GPU weights 7.49 GB, KV 4.50 GB, compute 0.27 GB -> 12.26 GB (WinOpt estimated 12.30 GB for these)
+
+-- Summary ---------------------------------------------------------------
+  recommended: generation 48.7 tok/s (new text), 48.1 tok/s (repeating code), prompt reading 3839.1 tok/s, VRAM 12.39 GB, loaded in 23.9s
+  KV cache q8_0: generation 48.1 tok/s (new text), 47.3 tok/s (repeating code), prompt reading 3718.5 tok/s, VRAM 10.28 GB, loaded in 5.6s
+  CUDA graph opt: generation 48.7 tok/s (new text), 47.8 tok/s (repeating code), prompt reading 3820.1 tok/s, VRAM 12.39 GB, loaded in 4.6s
+  n-gram speculation: generation 48.7 tok/s (new text), 349.3 tok/s (repeating code), prompt reading 3795.3 tok/s, VRAM 12.39 GB, draft tokens accepted - (new text) / 100% (code), loaded in 4.6s
+
+Best: n-gram speculation - 48.7 tokens/s new text, 349.3 tokens/s repeating code, 3795.3 tokens/s reading the prompt, VRAM 12.39 GB
+N-gram speculation when the model repeats code: 349.3 vs 48.1 tok/s without.
+Logs and results: D:\winopt\runs\20261208_232012_DeepSeek-R1-0528-Qwen3-8B-Q8_0

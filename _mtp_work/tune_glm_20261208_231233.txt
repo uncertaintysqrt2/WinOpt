@@ -1,0 +1,69 @@
+
+-- Model -----------------------------------------------------------------
+File      : D:\winopt\models\GLM-4.7-Flash-Q4_K_M.gguf  (16.89 GB)
+Name      : Zai org_GLM 4.7 Flash  [architecture: deepseek2]
+Size      : 29.94B parameters, quantization Q4_K_M (~4.84 bits/weight, mostly Q4_K)
+Experts   : 64 experts, 4 used per token, 1 shared -> ~3.9B active per token; expert weights 15.62 GB
+Layers    : 47, trained context 202752 tokens, vocab 154880
+Attention : MLA (compressed KV)
+KV cache  : 52.9 MB per 1,000 tokens (f16)
+
+-- Recommended settings --------------------------------------------------
+Placement : All layers on the graphics card, except the expert weights of the first 10 of 47 layers, which stay in system RAM (--n-cpu-moe 10).
+Context   : 32768 tokens
+KV cache  : q8_0  (8-bit: half the memory, tiny quality cost)
+Flash attn: on   Prompt batch: -b 2048 -ub 2048   Threads: 8   Slots: 1
+VRAM use  : ~15.12 GB of 15.28 GB budget (weights 13.62, KV 0.88, buffers 0.63)
+            budget = 15.7 GB free now - 0.4 GB safety
+RAM use   : ~3.26 GB (embeddings, offloaded weights)
+Speed     : roughly 54.3 tokens/s (estimate from memory bandwidth; run 'bench' for the real number)
+NOTE: Prompt batch raised to 2048: with experts in RAM, big batches read long prompts several times faster for at most one more expert layer in RAM.
+
+-- Benchmark: recommended ------------------------------------------------
+D:\llama.cpp\llama-server.exe -m D:\winopt\models\GLM-4.7-Flash-Q4_K_M.gguf --host 127.0.0.1 --port 8099 -c 32768 -ngl 999 --n-cpu-moe 10 -fa on -ctk q8_0 -ctv q8_0 -b 2048 -ub 2048 -t 8 --parallel 1 -lv 4
+(estimated VRAM 15.12 GB, estimated speed 54.3 tok/s) loading...
+recommended: generation 58.5 tok/s (new text), 60.1 tok/s (repeating code), prompt reading 1090.9 tok/s, VRAM 15.18 GB, loaded in 46.1s
+llama.cpp reports: layers on GPU 48/48, GPU weights 13.62 GB, KV 0.88 GB, compute 0.54 GB -> 15.05 GB (WinOpt estimated 14.97 GB for these)
+
+-- Benchmark: n-cpu-moe 8 (more experts on GPU) --------------------------
+D:\llama.cpp\llama-server.exe -m D:\winopt\models\GLM-4.7-Flash-Q4_K_M.gguf --host 127.0.0.1 --port 8099 -c 32768 -ngl 999 --n-cpu-moe 8 -fa on -ctk q8_0 -ctv q8_0 -b 2048 -ub 2048 -t 8 --parallel 1 -lv 4
+(estimated VRAM 15.76 GB, estimated speed 59.3 tok/s) loading...
+n-cpu-moe 8 (more experts on GPU): generation 69.1 tok/s (new text), 66.4 tok/s (repeating code), prompt reading 1262.3 tok/s, VRAM 15.63 GB, loaded in 8.7s
+llama.cpp reports: layers on GPU 48/48, GPU weights 14.26 GB, KV 0.88 GB, compute 0.54 GB -> 15.68 GB (WinOpt estimated 15.60 GB for these)
+
+-- Benchmark: n-cpu-moe 12 (fewer experts on GPU) ------------------------
+D:\llama.cpp\llama-server.exe -m D:\winopt\models\GLM-4.7-Flash-Q4_K_M.gguf --host 127.0.0.1 --port 8099 -c 32768 -ngl 999 --n-cpu-moe 12 -fa on -ctk q8_0 -ctv q8_0 -b 2048 -ub 2048 -t 8 --parallel 1 -lv 4
+(estimated VRAM 14.44 GB, estimated speed 49.8 tok/s) loading...
+n-cpu-moe 12 (fewer experts on GPU): generation 57.0 tok/s (new text), 55.2 tok/s (repeating code), prompt reading 952.6 tok/s, VRAM 14.5 GB, loaded in 8.6s
+llama.cpp reports: layers on GPU 48/48, GPU weights 12.94 GB, KV 0.88 GB, compute 0.54 GB -> 14.36 GB (WinOpt estimated 14.29 GB for these)
+
+-- Benchmark: prompt batch 512 -------------------------------------------
+D:\llama.cpp\llama-server.exe -m D:\winopt\models\GLM-4.7-Flash-Q4_K_M.gguf --host 127.0.0.1 --port 8099 -c 32768 -ngl 999 --n-cpu-moe 10 -fa on -ctk q8_0 -ctv q8_0 -t 8 --parallel 1 -lv 4
+(estimated VRAM 14.91 GB, estimated speed 54.3 tok/s) loading...
+prompt batch 512: generation 62.2 tok/s (new text), 59.6 tok/s (repeating code), prompt reading 611.6 tok/s, VRAM 14.88 GB, loaded in 8.7s
+llama.cpp reports: layers on GPU 48/48, GPU weights 13.62 GB, KV 0.88 GB, compute 0.24 GB -> 14.74 GB (WinOpt estimated 14.76 GB for these)
+
+-- Benchmark: expert cache 1024 MiB + 2 more expert layers in RAM --------
+D:\llama.cpp\llama-server.exe -m D:\winopt\models\GLM-4.7-Flash-Q4_K_M.gguf --host 127.0.0.1 --port 8099 -c 32768 -ngl 999 --n-cpu-moe 12 -fa on -ctk q8_0 -ctv q8_0 -b 2048 -ub 2048 -t 8 --parallel 1 --moe-cache-mib 1024 -lv 4
+(estimated VRAM 15.44 GB, estimated speed 49.8 tok/s) loading...
+expert cache 1024 MiB + 2 more expert layers in RAM: generation 38.1 tok/s (new text), 27.2 tok/s (repeating code), prompt reading 1118.7 tok/s, VRAM 15.5 GB, loaded in 8.7s
+llama.cpp reports: layers on GPU 48/48, GPU weights 12.94 GB, KV 0.88 GB, compute 0.54 GB -> 14.36 GB (WinOpt estimated 14.29 GB for these)
+
+-- Benchmark: n-gram speculation -----------------------------------------
+D:\llama.cpp\llama-server.exe -m D:\winopt\models\GLM-4.7-Flash-Q4_K_M.gguf --host 127.0.0.1 --port 8099 -c 32768 -ngl 999 --n-cpu-moe 10 -fa on -ctk q8_0 -ctv q8_0 -b 2048 -ub 2048 -t 8 --parallel 1 --spec-type ngram-mod -lv 4
+(estimated VRAM 15.12 GB, estimated speed 54.3 tok/s) loading...
+n-gram speculation: generation 62.5 tok/s (new text), 51.0 tok/s (repeating code), prompt reading 1091.8 tok/s, VRAM 15.18 GB, draft tokens accepted - (new text) / 45% (code), loaded in 8.7s
+llama.cpp reports: layers on GPU 48/48, GPU weights 13.62 GB, KV 0.88 GB, compute 0.54 GB -> 15.05 GB (WinOpt estimated 14.97 GB for these)
+
+-- Summary ---------------------------------------------------------------
+  recommended: generation 58.5 tok/s (new text), 60.1 tok/s (repeating code), prompt reading 1090.9 tok/s, VRAM 15.18 GB, loaded in 46.1s
+  n-cpu-moe 8 (more experts on GPU): generation 69.1 tok/s (new text), 66.4 tok/s (repeating code), prompt reading 1262.3 tok/s, VRAM 15.63 GB, loaded in 8.7s
+  n-cpu-moe 12 (fewer experts on GPU): generation 57.0 tok/s (new text), 55.2 tok/s (repeating code), prompt reading 952.6 tok/s, VRAM 14.5 GB, loaded in 8.6s
+  prompt batch 512: generation 62.2 tok/s (new text), 59.6 tok/s (repeating code), prompt reading 611.6 tok/s, VRAM 14.88 GB, loaded in 8.7s
+  expert cache 1024 MiB + 2 more expert layers in RAM: generation 38.1 tok/s (new text), 27.2 tok/s (repeating code), prompt reading 1118.7 tok/s, VRAM 15.5 GB, loaded in 8.7s
+  n-gram speculation: generation 62.5 tok/s (new text), 51.0 tok/s (repeating code), prompt reading 1091.8 tok/s, VRAM 15.18 GB, draft tokens accepted - (new text) / 45% (code), loaded in 8.7s
+Not chosen (prompt reading much slower): prompt batch 512
+
+Best: n-cpu-moe 8 (more experts on GPU) - 69.1 tokens/s new text, 66.4 tokens/s repeating code, 1262.3 tokens/s reading the prompt, VRAM 15.63 GB
+N-gram speculation when the model repeats code: 51.0 vs 60.1 tok/s without.
+Logs and results: D:\winopt\runs\20261208_231235_GLM-4.7-Flash-Q4_K_M

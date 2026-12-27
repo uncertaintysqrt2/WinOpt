@@ -1,0 +1,115 @@
+
+-- Model -----------------------------------------------------------------
+File      : D:\winopt\models\Qwen3.6-35B-A3B.gguf  (16.61 GB)
+Name      : Qwen3.6 35B A3B Uncensored Heretic Native MTP Preserved  [architecture: qwen35moe]
+Size      : 35.51B parameters, quantization Q4_K_M (~4.02 bits/weight, mostly Q3_K)
+Experts   : 256 experts, 8 used per token -> ~3.52B active per token; expert weights 15.02 GB
+Layers    : 41, trained context 262144 tokens, vocab 248320
+Attention : hybrid (31 linear/recurrent + 10 attention layers)
+KV cache  : 84.9 MB per 1,000 tokens (f16)
+Extras    : has multi-token-prediction heads
+
+-- Recommended settings --------------------------------------------------
+Placement : All layers on the graphics card, except the expert weights of the first 5 of 41 layers, which stay in system RAM (--n-cpu-moe 5).
+Context   : 32768 tokens
+KV cache  : q8_0  (8-bit: half the memory, tiny quality cost)
+Flash attn: on   Prompt batch: -b 2048 -ub 2048   Threads: 8   Slots: 1
+VRAM use  : ~15.16 GB of 15.28 GB budget (weights 13.91, KV 0.4, buffers 0.87)
+            budget = 15.7 GB free now - 0.4 GB safety
+RAM use   : ~2.7 GB (embeddings, offloaded weights)
+Speed     : roughly 76.6 tokens/s (estimate from memory bandwidth; run 'bench' for the real number)
+NOTE: Prompt batch raised to 2048: with experts in RAM, big batches read long prompts several times faster for at most one more expert layer in RAM.
+This model has MTP heads: adding MTP speculation candidates (draft lengths 3, 2, 1; experts moved to RAM to make room for ~1.2 GB).
+
+-- Benchmark: recommended ------------------------------------------------
+D:\llama.cpp\llama-server.exe -m D:\winopt\models\Qwen3.6-35B-A3B.gguf --host 127.0.0.1 --port 8099 -c 32768 -ngl 999 --n-cpu-moe 5 -fa on -ctk q8_0 -ctv q8_0 -b 2048 -ub 2048 -t 8 --parallel 1 -lv 4
+(estimated VRAM 15.16 GB, estimated speed 76.6 tok/s) loading...
+recommended: generation 82.8 tok/s (new text), 79.8 tok/s (repeating code), prompt reading 1368.8 tok/s, VRAM 14.56 GB, loaded in 10.6s
+llama.cpp reports: layers on GPU 42/42, GPU weights 13.40 GB, KV 0.33 GB, compute 0.63 GB -> 14.42 GB (WinOpt estimated 15.01 GB for these)
+
+-- Benchmark: n-cpu-moe 3 (more experts on GPU) --------------------------
+D:\llama.cpp\llama-server.exe -m D:\winopt\models\Qwen3.6-35B-A3B.gguf --host 127.0.0.1 --port 8099 -c 32768 -ngl 999 --n-cpu-moe 3 -fa on -ctk q8_0 -ctv q8_0 -b 2048 -ub 2048 -t 8 --parallel 1 -lv 4
+(estimated VRAM 16.13 GB, estimated speed 84.3 tok/s) loading...
+n-cpu-moe 3 (more experts on GPU): generation 91.3 tok/s (new text), 91.1 tok/s (repeating code), prompt reading 1867.1 tok/s, VRAM 15.45 GB, loaded in 8.7s
+llama.cpp reports: layers on GPU 42/42, GPU weights 14.37 GB, KV 0.33 GB, compute 0.55 GB -> 15.31 GB (WinOpt estimated 15.98 GB for these)
+
+-- Benchmark: n-cpu-moe 7 (fewer experts on GPU) -------------------------
+D:\llama.cpp\llama-server.exe -m D:\winopt\models\Qwen3.6-35B-A3B.gguf --host 127.0.0.1 --port 8099 -c 32768 -ngl 999 --n-cpu-moe 7 -fa on -ctk q8_0 -ctv q8_0 -b 2048 -ub 2048 -t 8 --parallel 1 -lv 4
+(estimated VRAM 14.52 GB, estimated speed 72.3 tok/s) loading...
+n-cpu-moe 7 (fewer experts on GPU): generation 73.6 tok/s (new text), 75.8 tok/s (repeating code), prompt reading 1192.8 tok/s, VRAM 13.92 GB, loaded in 8.6s
+llama.cpp reports: layers on GPU 42/42, GPU weights 12.75 GB, KV 0.33 GB, compute 0.63 GB -> 13.77 GB (WinOpt estimated 14.36 GB for these)
+
+-- Benchmark: prompt batch 512 -------------------------------------------
+D:\llama.cpp\llama-server.exe -m D:\winopt\models\Qwen3.6-35B-A3B.gguf --host 127.0.0.1 --port 8099 -c 32768 -ngl 999 --n-cpu-moe 5 -fa on -ctk q8_0 -ctv q8_0 -t 8 --parallel 1 -lv 4
+(estimated VRAM 14.81 GB, estimated speed 76.6 tok/s) loading...
+prompt batch 512: generation 80.7 tok/s (new text), 79.7 tok/s (repeating code), prompt reading 622.3 tok/s, VRAM 14.4 GB, loaded in 8.7s
+llama.cpp reports: layers on GPU 42/42, GPU weights 13.40 GB, KV 0.33 GB, compute 0.46 GB -> 14.26 GB (WinOpt estimated 14.65 GB for these)
+
+-- Benchmark: expert cache 1024 MiB + 2 more expert layers in RAM --------
+D:\llama.cpp\llama-server.exe -m D:\winopt\models\Qwen3.6-35B-A3B.gguf --host 127.0.0.1 --port 8099 -c 32768 -ngl 999 --n-cpu-moe 7 -fa on -ctk q8_0 -ctv q8_0 -b 2048 -ub 2048 -t 8 --parallel 1 --moe-cache-mib 1024 -lv 4
+(estimated VRAM 15.52 GB, estimated speed 72.3 tok/s) loading...
+expert cache 1024 MiB + 2 more expert layers in RAM: generation 66.4 tok/s (new text), 51.7 tok/s (repeating code), prompt reading 1285.9 tok/s, VRAM 14.92 GB, loaded in 8.7s
+llama.cpp reports: layers on GPU 42/42, GPU weights 12.75 GB, KV 0.33 GB, compute 0.63 GB -> 13.77 GB (WinOpt estimated 14.36 GB for these)
+
+-- Benchmark: n-gram speculation -----------------------------------------
+D:\llama.cpp\llama-server.exe -m D:\winopt\models\Qwen3.6-35B-A3B.gguf --host 127.0.0.1 --port 8099 -c 32768 -ngl 999 --n-cpu-moe 5 -fa on -ctk q8_0 -ctv q8_0 -b 2048 -ub 2048 -t 8 --parallel 1 --spec-type ngram-mod -lv 4
+(estimated VRAM 15.16 GB, estimated speed 76.6 tok/s) loading...
+n-gram speculation: generation 83.6 tok/s (new text), 70.4 tok/s (repeating code), prompt reading 1394.1 tok/s, VRAM 14.56 GB, draft tokens accepted - (new text) / 56% (code), loaded in 8.6s
+llama.cpp reports: layers on GPU 42/42, GPU weights 13.40 GB, KV 0.33 GB, compute 0.63 GB -> 14.42 GB (WinOpt estimated 15.01 GB for these)
+
+-- Benchmark: MTP speculation, draft up to 3 tokens, --n-cpu-moe 9 -------
+D:\llama.cpp\llama-server.exe -m D:\winopt\models\Qwen3.6-35B-A3B.gguf --host 127.0.0.1 --port 8099 -c 32768 -ngl 999 --n-cpu-moe 9 -fa on -ctk q8_0 -ctv q8_0 -b 2048 -ub 2048 -t 8 --parallel 1 --spec-type draft-mtp --spec-draft-n-max 3 -lv 4
+(estimated VRAM 15.07 GB, estimated speed 68.4 tok/s) loading...
+MTP speculation, draft up to 3 tokens, --n-cpu-moe 9: generation 73.4 tok/s (new text), 109.9 tok/s (repeating code), prompt reading 1049.0 tok/s, VRAM 14.47 GB, draft tokens accepted 45% (new text) / 94% (code), loaded in 8.7s
+llama.cpp reports: layers on GPU 42/42, GPU weights 12.62 GB, KV 0.39 GB, compute 2.10 GB -> 15.36 GB (WinOpt estimated 13.72 GB for these)
+
+-- Benchmark: MTP speculation, draft up to 2 tokens, --n-cpu-moe 9 -------
+D:\llama.cpp\llama-server.exe -m D:\winopt\models\Qwen3.6-35B-A3B.gguf --host 127.0.0.1 --port 8099 -c 32768 -ngl 999 --n-cpu-moe 9 -fa on -ctk q8_0 -ctv q8_0 -b 2048 -ub 2048 -t 8 --parallel 1 --spec-type draft-mtp --spec-draft-n-max 2 -lv 4
+(estimated VRAM 15.07 GB, estimated speed 68.4 tok/s) loading...
+MTP speculation, draft up to 2 tokens, --n-cpu-moe 9: generation 81.4 tok/s (new text), 100.3 tok/s (repeating code), prompt reading 1040.8 tok/s, VRAM 14.41 GB, draft tokens accepted 58% (new text) / 94% (code), loaded in 8.6s
+llama.cpp reports: layers on GPU 42/42, GPU weights 12.62 GB, KV 0.39 GB, compute 2.10 GB -> 15.30 GB (WinOpt estimated 13.72 GB for these)
+
+-- Benchmark: MTP speculation, draft up to 1 tokens, --n-cpu-moe 9 -------
+D:\llama.cpp\llama-server.exe -m D:\winopt\models\Qwen3.6-35B-A3B.gguf --host 127.0.0.1 --port 8099 -c 32768 -ngl 999 --n-cpu-moe 9 -fa on -ctk q8_0 -ctv q8_0 -b 2048 -ub 2048 -t 8 --parallel 1 --spec-type draft-mtp --spec-draft-n-max 1 -lv 4
+(estimated VRAM 15.07 GB, estimated speed 68.4 tok/s) loading...
+MTP speculation, draft up to 1 tokens, --n-cpu-moe 9: generation 82.1 tok/s (new text), 89.1 tok/s (repeating code), prompt reading 1039.2 tok/s, VRAM 14.34 GB, draft tokens accepted 72% (new text) / 98% (code), loaded in 8.7s
+llama.cpp reports: layers on GPU 42/42, GPU weights 12.62 GB, KV 0.39 GB, compute 2.10 GB -> 15.24 GB (WinOpt estimated 13.72 GB for these)
+
+-- Benchmark: MTP speculation, draft up to 3 tokens, --n-cpu-moe 8 (probe: 1 more expert layer on GPU) ----
+D:\llama.cpp\llama-server.exe -m D:\winopt\models\Qwen3.6-35B-A3B.gguf --host 127.0.0.1 --port 8099 -c 32768 -ngl 999 --n-cpu-moe 8 -fa on -ctk q8_0 -ctv q8_0 -b 2048 -ub 2048 -t 8 --parallel 1 --spec-type draft-mtp --spec-draft-n-max 3 -lv 4
+(estimated VRAM 15.40 GB, estimated speed 70.3 tok/s) loading...
+MTP speculation, draft up to 3 tokens, --n-cpu-moe 8 (probe: 1 more expert layer on GPU): generation 74.3 tok/s (new text), 111.8 tok/s (repeating code), prompt reading 1097.8 tok/s, VRAM 14.79 GB, draft tokens accepted 46% (new text) / 93% (code), loaded in 8.7s
+llama.cpp reports: layers on GPU 42/42, GPU weights 12.94 GB, KV 0.39 GB, compute 2.10 GB -> 15.68 GB (WinOpt estimated 14.04 GB for these)
+
+-- Benchmark: MTP speculation, draft up to 3 tokens, --n-cpu-moe 7 (probe: 2 more expert layers on GPU) ----
+D:\llama.cpp\llama-server.exe -m D:\winopt\models\Qwen3.6-35B-A3B.gguf --host 127.0.0.1 --port 8099 -c 32768 -ngl 999 --n-cpu-moe 7 -fa on -ctk q8_0 -ctv q8_0 -b 2048 -ub 2048 -t 8 --parallel 1 --spec-type draft-mtp --spec-draft-n-max 3 -lv 4
+(estimated VRAM 15.72 GB, estimated speed 72.3 tok/s) loading...
+MTP speculation, draft up to 3 tokens, --n-cpu-moe 7 (probe: 2 more expert layers on GPU): generation 76.3 tok/s (new text), 114.9 tok/s (repeating code), prompt reading 1176.3 tok/s, VRAM 15.11 GB, draft tokens accepted 44% (new text) / 92% (code), loaded in 8.6s
+llama.cpp reports: layers on GPU 42/42, GPU weights 13.26 GB, KV 0.39 GB, compute 2.10 GB -> 16.00 GB (WinOpt estimated 14.36 GB for these)
+
+-- Summary ---------------------------------------------------------------
+  recommended: generation 82.8 tok/s (new text), 79.8 tok/s (repeating code), prompt reading 1368.8 tok/s, VRAM 14.56 GB, loaded in 10.6s
+  n-cpu-moe 3 (more experts on GPU): generation 91.3 tok/s (new text), 91.1 tok/s (repeating code), prompt reading 1867.1 tok/s, VRAM 15.45 GB, loaded in 8.7s
+  n-cpu-moe 7 (fewer experts on GPU): generation 73.6 tok/s (new text), 75.8 tok/s (repeating code), prompt reading 1192.8 tok/s, VRAM 13.92 GB, loaded in 8.6s
+  prompt batch 512: generation 80.7 tok/s (new text), 79.7 tok/s (repeating code), prompt reading 622.3 tok/s, VRAM 14.4 GB, loaded in 8.7s
+  expert cache 1024 MiB + 2 more expert layers in RAM: generation 66.4 tok/s (new text), 51.7 tok/s (repeating code), prompt reading 1285.9 tok/s, VRAM 14.92 GB, loaded in 8.7s
+  n-gram speculation: generation 83.6 tok/s (new text), 70.4 tok/s (repeating code), prompt reading 1394.1 tok/s, VRAM 14.56 GB, draft tokens accepted - (new text) / 56% (code), loaded in 8.6s
+  MTP speculation, draft up to 3 tokens, --n-cpu-moe 9: generation 73.4 tok/s (new text), 109.9 tok/s (repeating code), prompt reading 1049.0 tok/s, VRAM 14.47 GB, draft tokens accepted 45% (new text) / 94% (code), loaded in 8.7s
+  MTP speculation, draft up to 2 tokens, --n-cpu-moe 9: generation 81.4 tok/s (new text), 100.3 tok/s (repeating code), prompt reading 1040.8 tok/s, VRAM 14.41 GB, draft tokens accepted 58% (new text) / 94% (code), loaded in 8.6s
+  MTP speculation, draft up to 1 tokens, --n-cpu-moe 9: generation 82.1 tok/s (new text), 89.1 tok/s (repeating code), prompt reading 1039.2 tok/s, VRAM 14.34 GB, draft tokens accepted 72% (new text) / 98% (code), loaded in 8.7s
+  MTP speculation, draft up to 3 tokens, --n-cpu-moe 8 (probe: 1 more expert layer on GPU): generation 74.3 tok/s (new text), 111.8 tok/s (repeating code), prompt reading 1097.8 tok/s, VRAM 14.79 GB, draft tokens accepted 46% (new text) / 93% (code), loaded in 8.7s
+  MTP speculation, draft up to 3 tokens, --n-cpu-moe 7 (probe: 2 more expert layers on GPU): generation 76.3 tok/s (new text), 114.9 tok/s (repeating code), prompt reading 1176.3 tok/s, VRAM 15.11 GB, draft tokens accepted 44% (new text) / 92% (code), loaded in 8.6s
+Not chosen (fills the card to the brim; Windows would spill into slow shared memory): n-cpu-moe 3 (more experts on GPU)
+Not chosen (prompt reading much slower): prompt batch 512
+
+Best: MTP speculation, draft up to 3 tokens, --n-cpu-moe 7 (probe: 2 more expert layers on GPU) - 76.3 tokens/s new text, 114.9 tokens/s repeating code, 1176.3 tokens/s reading the prompt, VRAM 15.11 GB
+
+MTP tradeoff - best MTP (MTP speculation, draft up to 3 tokens, --n-cpu-moe 7 (probe: 2 more expert layers on GPU)) vs best non-MTP (recommended):
+  new text      : 76.3 vs 82.8 tok/s (-8%)
+  repeating code: 114.9 vs 79.8 tok/s (+44%)
+  prompt reading: 1176.3 vs 1368.8 tok/s (-14%)
+  VRAM          : 15.11 vs 14.56 GB
+  Chosen: MTP - MTP wins on the new-text/code average and keeps new text above 85% of non-MTP. Draft tokens accepted: 44% on new text, 92% on code.
+  If you mostly write new text/prose, the non-MTP variant is the faster pick; for coding/editing, MTP is.
+N-gram speculation when the model repeats code: 70.4 vs 79.8 tok/s without.
+Logs and results: D:\winopt\runs\20261208_230149_Qwen3.6-35B-A3B
