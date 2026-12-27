@@ -156,6 +156,22 @@ def test_find_server_order(tmp_path, monkeypatch):
     assert config.find_llama_server({"llama_server": str(cfg_exe)}, override=str(override)) == override
 
 
+def test_find_server_searches_system_locations(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "ROOT", tmp_path / "winopt")
+    monkeypatch.setattr(config, "CONFIG_PATH", tmp_path / "winopt" / "winopt.json")
+    monkeypatch.delenv("WINOPT_LLAMA_SERVER", raising=False)
+    monkeypatch.delenv("LLAMA_CPP_PATH", raising=False)
+    (tmp_path / "winopt").mkdir()
+    # A llama.cpp install somewhere else on the PC (e.g. another drive).
+    elsewhere = tmp_path / "elsewhere" / "llama.cpp"
+    elsewhere.mkdir(parents=True)
+    exe = elsewhere / "llama-server.exe"
+    exe.write_bytes(b"x")
+    monkeypatch.setattr(config, "_system_server_folders", lambda: [elsewhere])
+    assert config.find_llama_server({"llama_server": ""}) == exe.resolve()
+    assert "install locations on this PC" in config.missing_server_message()
+
+
 def test_missing_server_message_has_releases_link():
     msg = config.missing_server_message()
     assert "github.com" in msg and "llama.cpp" in msg and "Vulkan" in msg and "setup" in msg

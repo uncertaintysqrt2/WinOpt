@@ -82,7 +82,8 @@ def find_llama_server(cfg: Optional[Dict[str, Any]] = None, override: Optional[s
 
     Order: the path you passed in, then winopt.json, then the WINOPT_LLAMA_SERVER
     environment variable, then a llama.cpp\\ or bin\\ folder next to this
-    program, then PATH.
+    program, then common install locations elsewhere on this PC (see
+    _system_servers), then PATH.
     """
     cfg = cfg or load()
     candidates: List[Path] = []
@@ -99,6 +100,10 @@ def find_llama_server(cfg: Optional[Dict[str, Any]] = None, override: Optional[s
         if got:
             return got
     for c in _bundled_servers():
+        got = _existing_file(c)
+        if got:
+            return got
+    for c in _system_servers():
         got = _existing_file(c)
         if got:
             return got
@@ -120,14 +125,94 @@ def _existing_file(p: Path) -> Optional[Path]:
 
 def _bundled_servers():
     for folder in (ROOT / "llama.cpp", ROOT / "bin"):
-        if not folder.is_dir():
+        yield from _servers_in(folder)
+
+
+def _servers_in(folder: Path):
+    """Yield llama-server executables in folder and one level of subfolders."""
+    if not folder.is_dir():
+        return
+    search = [folder]
+    try:
+        search += [p for p in folder.iterdir() if p.is_dir()]
+    except OSError:
+        pass
+    # Common layout from a manual source build.
+    search.append(folder / "build" / "bin" / "Release")
+    search.append(folder / "build" / "bin")
+    for d in search:
+        for name in _SERVER_NAMES:
+            p = d / name
+            if p.is_file():
+                yield p
+
+
+def _system_server_folders() -> List[Path]:
+    """Likely llama.cpp install folders elsewhere on this PC (fast, no deep scan)."""
+    folders: List[Path] = []
+    seen = set()
+
+    def add(p: Path) -> None:
+        try:
+            key = str(p).lower()
+        except Exception:
+            return
+        if key not in seen:
+            seen.add(key)
+            folders.append(p)
+
+    # LLAMA_CPP_PATH if the user already points tools at a build.
+    env_dir = os.environ.get("LLAMA_CPP_PATH")
+    if env_dir:
+        add(Path(env_dir))
+
+    # llama.cpp next to, or a few levels above, WinOpt / the working folder.
+    # Covers a zip unzipped as e.g. C:\\WinOpt-main\\WinOpt-main\\ with a
+    # llama.cpp folder sitting beside the outer folder.
+    for base in (ROOT, Path.cwd()):
+        cur: Optional[Path] = base
+        for _ in range(4):
+            if cur is None:
+                break
+            add(cur / "llama.cpp")
+            add(cur / "bin")
+            add(cur)
+            if cur.parent == cur:
+                break
+            cur = cur.parent
+
+    # Home folder install and typical download/unzip spots.
+    home = Path.home()
+    for rel in ("llama.cpp", "Downloads/llama.cpp", "Desktop/llama.cpp", "Documents/llama.cpp"):
+        add(home / rel)
+
+    # Drive roots and Program Files on every drive that exists.
+    for letter in "CDEFGHIJKLMNOPQRSTUVWXYZAB":
+        drive = Path(f"{letter}:/")
+        try:
+            if not drive.exists():
+                continue
+        except OSError:
             continue
-        search = [folder] + [p for p in folder.iterdir() if p.is_dir()]
-        for d in search:
-            for name in _SERVER_NAMES:
-                p = d / name
-                if p.is_file():
-                    yield p
+        add(drive / "llama.cpp")
+        add(drive / "Program Files" / "llama.cpp")
+        add(drive / "Program Files (x86)" / "llama.cpp")
+        # Top-level folders on the drive whose name mentions llama, plus a
+        # llama.cpp folder inside such a folder (the double-nested zip case).
+        try:
+            entries = [p for p in drive.iterdir() if p.is_dir() and "llama" in p.name.lower()]
+        except OSError:
+            entries = []
+        for entry in entries:
+            add(entry)
+            add(entry / "llama.cpp")
+            add(entry / "bin")
+    return folders
+
+
+def _system_servers():
+    for folder in _system_server_folders():
+        yield from _servers_in(folder)
 
 
 def missing_server_message() -> str:
@@ -139,7 +224,10 @@ def missing_server_message() -> str:
         "  2. \"llama_server\" in winopt.json (your local settings file)\n"
         "  3. the WINOPT_LLAMA_SERVER environment variable\n"
         f"  4. a llama.cpp or bin folder here: {ROOT}\n"
-        "  5. your PATH\n"
+        "  5. common install locations on this PC (a llama.cpp folder on any\n"
+        "     drive, in Program Files, your home folder, or beside/a few\n"
+        "     folders above the WinOpt folder, and LLAMA_CPP_PATH)\n"
+        "  6. your PATH\n"
         "\n"
         "Nothing was found. Download an official Windows build from:\n"
         f"  {LLAMA_CPP_RELEASES}\n"
