@@ -1,7 +1,7 @@
 {
   "llama_server": "D:\\llama.cpp\\llama-server.exe",
   "model_dirs": [
-    "D:\\winopt\\models"
+    "models"
   ],
   "bench_port": 8099,
   "serve_port": 8080,
